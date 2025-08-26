@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  metrics-server:
+    image: nikhilvyamsani/metrics-server:latest
+    container_name: metrics-server
+    restart: unless-stopped
+    ports:
+      - "3000:3000"    # Grafana
+      - "9090:9090"    # Prometheus
+      - "5001:5001"    # Flask API
+    environment:
+      - MYSQL_HOST=192.168.2.34
+      - MYSQL_PORT=3306
+      - MYSQL_DATABASE=metrics
+      - MYSQL_USER=root
+      - MYSQL_PASSWORD=Seekright@123
+    volumes:
+      - prometheus-data:/app/prometheus-data
+      - grafana-data:/app/grafana-data
+    networks:
+      - monitoring
+
+volumes:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  monitoring:
+    driver: bridge

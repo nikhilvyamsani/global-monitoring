@@ -20,53 +20,34 @@ sleep 5
 
 # Configure Grafana
 echo "📈 Configuring Grafana..."
-export GF_PATHS_DATA=/app/grafana-data
-export GF_PATHS_LOGS=/app/grafana-data/logs
-export GF_PATHS_PLUGINS=/app/grafana-data/plugins
-export GF_PATHS_PROVISIONING=/app/grafana-provisioning
-export GF_SECURITY_ADMIN_PASSWORD=admin
+# Create Grafana directories
+mkdir -p /app/grafana-data/logs /app/grafana-data/plugins /app/grafana-data/sessions
 
-# Create Grafana provisioning directories
-mkdir -p /app/grafana-provisioning/datasources
-mkdir -p /app/grafana-provisioning/dashboards
-mkdir -p /app/dashboards
+# Ensure provisioning directories exist
+mkdir -p /etc/grafana/provisioning/datasources
+mkdir -p /etc/grafana/provisioning/dashboards
 
-# Create Prometheus datasource configuration
-cat > /app/grafana-provisioning/datasources/prometheus.yml << EOF
-apiVersion: 1
-datasources:
-  - name: Prometheus
-    type: prometheus
-    access: proxy
-    url: http://localhost:9090
-    isDefault: true
-    editable: true
-EOF
+# Clear default provisioning files to avoid conflicts
+rm -f /etc/grafana/provisioning/datasources/*
+rm -f /etc/grafana/provisioning/dashboards/*
 
-# Create dashboard provisioning configuration
-cat > /app/grafana-provisioning/dashboards/dashboard.yml << EOF
-apiVersion: 1
-providers:
-  - name: 'default'
-    orgId: 1
-    folder: ''
-    type: file
-    disableDeletion: false
-    updateIntervalSeconds: 10
-    allowUiUpdates: true
-    options:
-      path: /app/dashboards
-EOF
+# Copy our custom provisioning files
+cp /app/grafana-provisioning/datasources/datasources.yml /etc/grafana/provisioning/datasources/
+cp /app/grafana-provisioning/dashboards/dashboards.yml /etc/grafana/provisioning/dashboards/
+cp /app/grafana-provisioning/dashboards/*.json /etc/grafana/provisioning/dashboards/ 2>/dev/null || true
 
-# Copy dashboard to provisioning directory
-cp /app/dashboard.json /app/dashboards/
+# Verify files were copied
+echo "📋 Provisioning files copied:"
+ls -la /etc/grafana/provisioning/datasources/
+ls -la /etc/grafana/provisioning/dashboards/
 
 # Start Grafana in background
 echo "📈 Starting Grafana..."
-cd /opt/grafana
-./bin/grafana-server \
-    --homepath=/opt/grafana \
-    --config=/opt/grafana/conf/defaults.ini &
+grafana-server \
+    --homepath=/usr/share/grafana \
+    --config=/app/grafana.ini &
+
+echo "📈 Grafana starting in background..."
 
 # Wait for Grafana to start
 sleep 10
@@ -74,8 +55,7 @@ sleep 10
 # Start Flask registration server
 echo "🔧 Starting Registration Server..."
 cd /app
-python3 server.py
-
+python3 compare.py
 
 
 

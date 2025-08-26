@@ -135,6 +135,7 @@
       },
       "gridPos": { "h": 8, "w": 6, "x": 0, "y": 8 }
     },
+
     {
       "id": 8,
       "title": "Error Videos",
@@ -303,7 +304,7 @@
           }
         }
       ],
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 32 },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 40 },
       "options": {
         "showHeader": true,
         "footer": {
@@ -432,5 +433,29 @@
   "refresh": "30s",
   "schemaVersion": 39,
   "version": 1,
-  "uid": "client-monitoring"
+  "uid": "client-monitoring",
+  "templating": {
+    "list": [
+      {
+        "name": "client_id",
+        "type": "query",
+        "label": "Client ID",
+        "query": "label_values(host_cpu_usage, client_id)",
+        "refresh": 1,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        }
+      }
+    ]
+  }
 }

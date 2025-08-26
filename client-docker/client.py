@@ -139,7 +139,7 @@ def get_combined_metrics(cursor, video_date):
             metrics['videos_not_processed'] = cursor.fetchone()[0]
             
             # Generic error videos (no date filter)
-            cursor.execute("SELECT COUNT(*) FROM video_uploads WHERE error_message IS NOT NULL")
+            cursor.execute("SELECT COUNT(*) FROM video_uploads WHERE (error_message IS NOT NULL AND TRIM(error_message) <> '')")
             metrics['videos_error'] = cursor.fetchone()[0]
             
             # Generic site statics uploaded (no date filter)
@@ -174,7 +174,7 @@ def get_combined_metrics(cursor, video_date):
             cursor.execute("SELECT COUNT(*) FROM video_uploads WHERE (is_processed = 1 AND progress_value = 100) AND DATE(created_on) = CURDATE()")
             metrics['videos_processed_created_on'] = cursor.fetchone()[0]
             
-            cursor.execute("SELECT COUNT(*) FROM video_uploads WHERE error_message IS NOT NULL AND DATE(created_on) = CURDATE()")
+            cursor.execute("SELECT COUNT(*) FROM video_uploads WHERE (error_message IS NOT NULL AND TRIM(error_message) <> '') AND DATE(created_on) = CURDATE()")
             metrics['videos_error_created_on'] = cursor.fetchone()[0]
             
             cursor.execute("SELECT COUNT(*) FROM video_uploads WHERE site_statics_uploaded = 1 AND DATE(created_on) = CURDATE()")
@@ -208,7 +208,8 @@ def get_combined_metrics(cursor, video_date):
             
             cursor.execute("""
                 SELECT COUNT(*) FROM video_uploads
-                WHERE error_message IS NOT NULL
+                WHERE (error_message IS NOT NULL 
+  AND TRIM(error_message) <> '')
                 AND DATE(STR_TO_DATE(LEFT(file_name, 8), '%Y%m%d')) = %s
             """, (video_date,))
             metrics['videos_error_video_date'] = cursor.fetchone()[0]
@@ -271,7 +272,8 @@ def get_combined_metrics(cursor, video_date):
                 
                 cursor.execute(f"""
                     SELECT COUNT(*) FROM video_uploads 
-                    WHERE error_message IS NOT NULL 
+                    WHERE (error_message IS NOT NULL 
+  AND TRIM(error_message) <> '') 
                     AND DATE(created_on) = CURDATE() 
                     AND asset_type = %s
                 """, (asset_value,))
@@ -329,7 +331,8 @@ def get_combined_metrics(cursor, video_date):
                 
                 cursor.execute(f"""
                     SELECT COUNT(*) FROM video_uploads 
-                    WHERE error_message IS NOT NULL 
+                    WHERE (error_message IS NOT NULL 
+  AND TRIM(error_message) <> '') 
                     AND DATE(STR_TO_DATE(LEFT(file_name, 8), '%Y%m%d')) = %s 
                     AND asset_type = %s
                 """, (video_date, asset_value))
@@ -488,7 +491,6 @@ def send_combined_metrics_to_server(central_host, client_id, hostname, metrics_d
     print(f"   🎯 Fixed video_date: {metrics_data['fixed_videos_processed_video_date']}")
     print(f"   🎯 Electrical created_on: {metrics_data['electrical_videos_processed_created_on']}")
     print(f"   🎯 Electrical video_date: {metrics_data['electrical_videos_processed_video_date']}")
-    
     try:
         clean_host = central_host.strip()
         if not clean_host.startswith('http'):
@@ -704,11 +706,10 @@ def test_connection_to_server(central_host):
 
 def run_scheduled_combined_metrics():
     """Wrapper function for scheduled execution"""
-    print(f"\n{'🔔'*60}")
+    
     print(f"🔔 SCHEDULED COMBINED METRICS COLLECTION STARTED")
     print(f"🔔 Time: {datetime.now()}")
     print(f"🔔 Mode: Each video_date sends BOTH generic + created_on + video_date metrics")
-    print(f"{'🔔'*60}")
     
     success = collect_and_push_combined_metrics()
     
@@ -765,13 +766,14 @@ if __name__ == '__main__':
     print(f"{'='*70}")
     
     # Schedule the jobs
-    schedule.every().day.at("00:05").do(run_scheduled_combined_metrics)  # Midnight
-    schedule.every().day.at("04:00").do(run_scheduled_combined_metrics)  # 4 AM 
-    schedule.every().day.at("08:00").do(run_scheduled_combined_metrics)  # Morning
-    schedule.every().day.at("12:00").do(run_scheduled_combined_metrics)  # Noon
-    schedule.every().day.at("16:00").do(run_scheduled_combined_metrics)  # Night (4 pm)
-    schedule.every().day.at("20:00").do(run_scheduled_combined_metrics)  # Noon-test (8 pm)
-    schedule.every().day.at("23:55").do(run_scheduled_combined_metrics)  # Night (11:55 PM)
+    schedule.every().day.at("00:05").do(run_scheduled_combined_metrics) 
+    
+    schedule.every().day.at("04:00").do(run_scheduled_combined_metrics)  
+    schedule.every().day.at("08:00").do(run_scheduled_combined_metrics)  
+    schedule.every().day.at("12:00").do(run_scheduled_combined_metrics)  
+    schedule.every().day.at("16:00").do(run_scheduled_combined_metrics)  
+    schedule.every().day.at("20:00").do(run_scheduled_combined_metrics)  
+    schedule.every().day.at("23:55").do(run_scheduled_combined_metrics)  
     
     # Run once immediately for testing
     print(f"\n{'='*50}")
@@ -796,7 +798,7 @@ if __name__ == '__main__':
     try:
         while True:
             schedule.run_pending()
-            time.sleep(30)  # Check every 30 seconds
+            time.sleep(30)  
             
     except KeyboardInterrupt:
         print("\n🛑 Received interrupt signal, shutting down gracefully...")
